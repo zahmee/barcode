@@ -1,0 +1,61 @@
+# Build outputs
+**/[Bb]in/
+**/[Oo]bj/
+artifacts/
+publish/
+TestResults/
+
+# Local application data and generated files
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+backups/
+*.pdb
+
+# Visual Studio, Rider, and VS Code user state
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Local configuration, credentials, and signing material
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+
+# Local AI/editor metadata
+.agents/
+.claude/
+.codex/
+CLAUDE.md
+
+# NuGet and coverage artifacts
+*.nupkg
+*.snupkg
+packages/
+coverage/
+coverage.*
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.log
+~$*

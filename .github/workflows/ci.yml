@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: src/BarcodeLabels/packages.lock.json
+
+      - name: Restore dependencies
+        run: dotnet restore BarcodeLabels.sln --locked-mode
+
+      - name: Build
+        run: dotnet build BarcodeLabels.sln -c Release --no-restore
+
+      - name: Run barcode self-test
+        shell: pwsh
+        run: |
+          $imagePath = Join-Path $env:RUNNER_TEMP "barcode-self-test.png"
+          dotnet run --project src/BarcodeLabels -c Release --no-build --no-restore -- --testrender $imagePath
+          if (-not (Select-String -Path "$imagePath.txt" -Pattern '^match=True$' -Quiet)) {
+            Get-Content "$imagePath.txt"
+            throw "Barcode self-test failed."
+          }
+          Get-Content "$imagePath.txt"

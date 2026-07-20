@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: src/BarcodeLabels/packages.lock.json
+
+      - name: Restore dependencies
+        run: dotnet restore src/BarcodeLabels/BarcodeLabels.csproj -r win-x64 --locked-mode
+
+      - name: Publish self-contained application
+        run: >-
+          dotnet publish src/BarcodeLabels/BarcodeLabels.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          --no-restore
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:ContinuousIntegrationBuild=true
+          -o artifacts/BarcodeLabels
+
+      - name: Package and checksum
+        shell: pwsh
+        run: |
+          Compress-Archive -Path artifacts/BarcodeLabels/* -DestinationPath artifacts/BarcodeLabels-win-x64.zip -CompressionLevel Optimal
+          $hash = (Get-FileHash artifacts/BarcodeLabels-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  BarcodeLabels-win-x64.zip" | Set-Content artifacts/SHA256SUMS.txt -Encoding utf8NoBOM
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag artifacts/BarcodeLabels-win-x64.zip artifacts/SHA256SUMS.txt --clobber
+          } else {
+            gh release create $tag artifacts/BarcodeLabels-win-x64.zip artifacts/SHA256SUMS.txt --verify-tag --generate-notes --title "Barcode Labels $tag"
+          }
